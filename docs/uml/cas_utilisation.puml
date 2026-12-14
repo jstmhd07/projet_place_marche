@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Visiteur" as Visiteur
+actor "Client" as Client
+actor "Vendeur" as Vendeur
+actor "Administrateur" as Admin
+actor "Passerelle de paiement" as Passerelle <<système externe>>
+actor "Transporteur" as Transporteur <<système externe>>
+
+Client --|> Visiteur
+
+rectangle "Système Place de marché" {
+  usecase "Rechercher des produits" as UC1
+  usecase "Consulter un produit" as UC2
+  usecase "S'inscrire / se connecter" as UC3
+
+  usecase "Gérer son panier" as UC4
+  usecase "Passer une commande" as UC5
+  usecase "Payer la commande" as UC6
+  usecase "Annuler une commande" as UC7
+  usecase "Suivre ses colis" as UC8
+  usecase "Donner un avis" as UC9
+
+  usecase "Ouvrir une boutique" as UC10
+  usecase "Gérer offres et stocks" as UC11
+  usecase "Traiter ses sous-commandes" as UC12
+  usecase "Créer une expédition" as UC13
+  usecase "Consulter son relevé" as UC14
+
+  usecase "Modérer les boutiques" as UC15
+  usecase "Gérer les catégories" as UC16
+  usecase "Paramétrer les commissions" as UC17
+
+  usecase "Mettre à jour le suivi" as UC18
+}
+
+Visiteur --> UC1
+Visiteur --> UC2
+Visiteur --> UC3
+
+Client --> UC4
+Client --> UC5
+Client --> UC7
+Client --> UC8
+Client --> UC9
+
+UC5 ..> UC6 : <<include>>
+UC6 --> Passerelle
+
+Vendeur --> UC10
+Vendeur --> UC11
+Vendeur --> UC12
+Vendeur --> UC13
+Vendeur --> UC14
+
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+
+UC18 --> Transporteur
+UC8 ..> UC18 : <<include>>
+@enduml

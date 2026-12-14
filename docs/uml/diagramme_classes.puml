@@ -1,0 +1,263 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty methods
+
+package "modele" {
+
+  enum Role {
+    CLIENT
+    VENDEUR
+    ADMIN
+  }
+
+  enum StatutBoutique {
+    EN_ATTENTE
+    VALIDEE
+    SUSPENDUE
+  }
+
+  enum EtatProduit {
+    NEUF
+    OCCASION
+  }
+
+  enum StatutCommande {
+    EN_ATTENTE
+    PAYEE
+    EXPIREE
+    ANNULEE
+    EN_PREPARATION
+    EXPEDIEE
+    LIVREE
+  }
+
+  enum StatutSousCommande {
+    EN_ATTENTE
+    PAYEE
+    EN_PREPARATION
+    EXPEDIEE
+    LIVREE
+    ANNULEE
+  }
+
+  enum TypeMouvementStock {
+    ENTREE
+    SORTIE
+    RESERVATION
+    LIBERATION
+    AJUSTEMENT
+  }
+
+  enum StatutPaiement {
+    EN_ATTENTE
+    SUCCES
+    ECHEC
+    REMBOURSE
+  }
+
+  enum StatutExpedition {
+    PREPAREE
+    EXPEDIEE
+    EN_TRANSIT
+    LIVREE
+    ECHEC
+  }
+
+  class Utilisateur {
+    - id : Long
+    - nom : String
+    - email : String
+    - motDePasseHash : String
+    - telephone : String
+    - role : Role
+    - dateCreation : LocalDateTime
+    + verifierRole(role : Role) : boolean
+  }
+
+  class Adresse {
+    - id : Long
+    - utilisateurId : Long
+    - libelle : String
+    - rue : String
+    - ville : String
+    - pays : String
+    - estParDefaut : boolean
+  }
+
+  class Boutique {
+    - id : Long
+    - vendeurId : Long
+    - nom : String
+    - description : String
+    - coordonneesReversement : String
+    - tauxCommission : BigDecimal
+    - statut : StatutBoutique
+    - dateCreation : LocalDateTime
+    + valider() : void
+    + suspendre() : void
+  }
+
+  class Categorie {
+    - id : Long
+    - parentId : Long
+    - nom : String
+    - tauxCommission : BigDecimal
+  }
+
+  class Produit {
+    - id : Long
+    - categorieId : Long
+    - nom : String
+    - description : String
+    - marque : String
+    - attributsJson : String
+    - dateCreation : LocalDateTime
+  }
+
+  class Offre {
+    - id : Long
+    - produitId : Long
+    - boutiqueId : Long
+    - prix : BigDecimal
+    - etat : EtatProduit
+    - stockPhysique : int
+    - stockReserve : int
+    - seuilAlerte : int
+    - active : boolean
+    - version : int
+    + getStockDisponible() : int
+    + reserverStock(qte : int) : void
+    + libererStock(qte : int) : void
+    + decrementerStockDefinitif(qte : int) : void
+  }
+
+  class MouvementStock {
+    - id : Long
+    - offreId : Long
+    - type : TypeMouvementStock
+    - quantite : int
+    - motif : String
+    - dateMouvement : LocalDateTime
+  }
+
+  class PanierItem {
+    - id : Long
+    - clientId : Long
+    - offreId : Long
+    - quantite : int
+    - dateAjout : LocalDateTime
+  }
+
+  class Commande {
+    - id : Long
+    - clientId : Long
+    - adresseLivraisonId : Long
+    - reference : String
+    - montantTotal : BigDecimal
+    - statut : StatutCommande
+    - dateCreation : LocalDateTime
+    - dateExpiration : LocalDateTime
+    + calculerTotal() : BigDecimal
+    + estExpirable(maintenant : LocalDateTime) : boolean
+    + peutEtreAnnulee() : boolean
+  }
+
+  class SousCommande {
+    - id : Long
+    - commandeId : Long
+    - boutiqueId : Long
+    - numero : String
+    - sousTotal : BigDecimal
+    - totalCommission : BigDecimal
+    - netVendeur : BigDecimal
+    - statut : StatutSousCommande
+    + changerStatut(nouveau : StatutSousCommande) : void
+  }
+
+  class LigneCommande {
+    - id : Long
+    - sousCommandeId : Long
+    - offreId : Long
+    - quantite : int
+    - prixUnitaireFige : BigDecimal
+    - tauxCommissionApplique : BigDecimal
+    - montantCommission : BigDecimal
+    - montantNetVendeur : BigDecimal
+    + calculerMontants() : void
+  }
+
+  class Paiement {
+    - id : Long
+    - commandeId : Long
+    - referenceTransaction : String
+    - fournisseur : String
+    - montant : BigDecimal
+    - statut : StatutPaiement
+    - datePaiement : LocalDateTime
+  }
+
+  class Expedition {
+    - id : Long
+    - sousCommandeId : Long
+    - transporteur : String
+    - numeroSuivi : String
+    - statutActuel : StatutExpedition
+    - dateCreation : LocalDateTime
+  }
+
+  class EvenementSuivi {
+    - id : Long
+    - expeditionId : Long
+    - statut : StatutExpedition
+    - lieu : String
+    - commentaire : String
+    - dateEvenement : LocalDateTime
+  }
+
+  class Avis {
+    - id : Long
+    - clientId : Long
+    - offreId : Long
+    - ligneCommandeId : Long
+    - note : int
+    - commentaire : String
+    - dateAvis : LocalDateTime
+  }
+
+  class ReleveVendeur <<DTO>> {
+    - boutiqueId : Long
+    - nomBoutique : String
+    - debut : LocalDateTime
+    - fin : LocalDateTime
+    - nombreSousCommandes : int
+    - chiffreAffairesBrut : BigDecimal
+    - totalCommissions : BigDecimal
+    - montantNetAReverser : BigDecimal
+  }
+}
+
+' Associations, agrégations et compositions
+Utilisateur "1" *-- "0..*" Adresse : possède >
+Utilisateur "1" -- "0..1" Boutique : gère >
+Utilisateur "1" o-- "0..*" PanierItem : contient >
+Utilisateur "1" -- "0..*" Commande : passe >
+Utilisateur "1" -- "0..*" Avis : rédige >
+
+Categorie "0..1" o-- "0..*" Categorie : sous-catégories >
+Categorie "1" -- "0..*" Produit : classe >
+
+Produit "1" -- "0..*" Offre : proposé via >
+Boutique "1" *-- "0..*" Offre : publie >
+Offre "1" *-- "0..*" MouvementStock : historise >
+Offre "1" -- "0..*" Avis : reçoit >
+
+Commande "1" *-- "1..*" SousCommande : se découpe en >
+SousCommande "1" *-- "1..*" LigneCommande : détaille >
+Boutique "1" -- "0..*" SousCommande : traite >
+Boutique "1" .. "0..*" ReleveVendeur : synthétise par période >
+Offre "1" -- "0..*" LigneCommande : référencée par >
+
+Commande "1" -- "0..*" Paiement : tentatives de règlement >
+SousCommande "1" -- "0..1" Expedition : expédiée par >
+Expedition "1" *-- "1..*" EvenementSuivi : trace >
+@enduml

@@ -1,0 +1,17 @@
+target/
+dependency-reduced-pom.xml
+# Configuration locale contenant les identifiants MySQL ; ne pas versionner
+/config.properties
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db
